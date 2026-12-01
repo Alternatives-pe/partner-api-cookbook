@@ -38,6 +38,7 @@ RECIPES = [
     ("lp_intelligence",      ["--lp", "GIC", "-n", "5"]),
     ("service_providers",    ["--search", "Deloitte", "-n", "5"]),
     ("incremental_sync",     ["--days", "1", "-n", "5", "--no-save"]),
+    ("bulk_portfolios",      ["-n", "3"]),
     ("reference_data",       ["--categories", "themes", "-n", "5"]),
 ]
 

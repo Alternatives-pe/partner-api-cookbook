@@ -337,8 +337,13 @@ class AltClient:
 # CLI helpers — shared switches every cookbook script accepts.
 # --------------------------------------------------------------------------- #
 
-def add_common_args(parser, default_limit=20, default_format="csv"):
-    """Attach the switches common to every cookbook script."""
+def add_common_args(parser, default_limit=20, default_format="csv",
+                    formats=("csv", "json")):
+    """Attach the switches common to every cookbook script.
+
+    ``formats`` lists the --format choices; a recipe that writes another format
+    (e.g. an .xlsx workbook) adds it here and handles it itself.
+    """
     parser.add_argument(
         "-n", "--limit", type=int, default=default_limit,
         help="max rows to fetch / return",
@@ -349,7 +354,7 @@ def add_common_args(parser, default_limit=20, default_format="csv"):
              "(e.g. -latest_valuation_usd)",
     )
     parser.add_argument(
-        "-f", "--format", choices=["csv", "json"], default=default_format,
+        "-f", "--format", choices=list(formats), default=default_format,
         help="output format",
     )
     parser.add_argument(
@@ -359,13 +364,15 @@ def add_common_args(parser, default_limit=20, default_format="csv"):
     return parser
 
 
-def build_parser(description, default_limit=20, default_format="csv"):
+def build_parser(description, default_limit=20, default_format="csv",
+                 formats=("csv", "json")):
     """Make an ArgumentParser pre-loaded with the common switches."""
     parser = argparse.ArgumentParser(
         description=description,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    add_common_args(parser, default_limit=default_limit, default_format=default_format)
+    add_common_args(parser, default_limit=default_limit, default_format=default_format,
+                    formats=formats)
     return parser
 
 

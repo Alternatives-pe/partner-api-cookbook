@@ -61,6 +61,7 @@ python run_all.py
 | `examples/lp_intelligence.py` | LP / fundraising intelligence |
 | `examples/service_providers.py` | Auditor / service-provider signal |
 | `examples/incremental_sync.py` | Incremental sync on `aggregate_updated_at` (keyset paging) |
+| `examples/bulk_portfolios.py` | Bulk investor portfolios (CSV/JSON, or an Excel workbook with `-f xlsx`) |
 | `examples/reference_data.py` | Helper: list valid filter keys (themes, deal types, …) |
 
 ## Common switches

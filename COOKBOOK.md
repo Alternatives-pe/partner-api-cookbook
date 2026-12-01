@@ -322,6 +322,56 @@ python examples/incremental_sync.py --since 2026-09-24T00:00:00Z --no-save
 
 > Start each pull a few minutes before the last high-water mark (`--overlap`, default 5): two changes saved at nearly the same moment can become visible in the opposite order to their timestamps. The value can also move when only data the API does not show changed, and removals are never reported, so compare the UUIDs you hold against a full pull now and then. See [Incremental Sync](https://docs.altdmp.io/#incremental-sync).
 
+### 15. Bulk investor portfolios
+**What:** Pick a set of investors by filter, pull every one's portfolio, and see which companies they hold in common.
+**Why:** Competitive and co-investor mapping across a whole peer group in one run, instead of one investor at a time (recipe 3).
+**Script:** [`examples/bulk_portfolios.py`](examples/bulk_portfolios.py)
+
+```python
+# 1. Choose investors. With no flags the script uses DEFAULT_FILTERS: HQ in
+#    Singapore and a stated FinTech mandate.
+uuids = [r["uuid"] for r in client.post("capital-allocators/", {
+    "filters": {"all": [
+        {"op": "in", "field": "headquarters_country_iso_alpha3", "value": ["SGP"]},
+        {"op": "in", "field": "preferred_techs_keys", "value": ["techs_fintech"]},
+    ]},
+}, params={"limit": 10, "ordering": "-stated_count_of_investments"})["results"]]
+# 2. Name, type and HQ (legal_entity.headquarters) for every investor, 1000 per call,
+#    so this also works when select_investors() returns a hard-coded list.
+client.post("capital-allocators/", {
+    "filters": {"all": [{"op": "in", "field": "uuid", "value": uuids}]},
+}, params={"limit": 1000, "ordering": "uuid"})
+# 3. Per investor: its portfolio, one row per company.
+for uuid in uuids:
+    client.paginate(f"capital-allocators/{uuid}/investments/", page_size=1000)
+# 4. Sector, HQ country and stage for every company, 1000 per call.
+client.post("capital-receivers/", {
+    "filters": {"all": [{"op": "in", "field": "uuid", "value": company_uuids}]},
+}, params={"limit": 1000, "ordering": "uuid"})
+```
+
+```bash
+python examples/bulk_portfolios.py                                  # defaults, CSV to screen
+python examples/bulk_portfolios.py --country IDN -o out/portfolio.csv
+python examples/bulk_portfolios.py --type ca_type_venture_capital_firm -n 25 -f xlsx -o out/sg_fintech_vcs.xlsx
+python examples/bulk_portfolios.py --no-defaults --country SGP --themes themes_payments
+```
+
+> **Output.** CSV or JSON is the Portfolio table: one row per investor and company, with every field `investments/` returns plus the company's sectors, industries, themes, HQ country and latest stage. `-f xlsx -o FILE.xlsx` adds two sheets: Investors (one row per investor, with portfolio count and USD invested) and Overlap (companies two or more of the investors hold). `-n` caps the number of investors, not rows. Investors that produced no Portfolio rows (not found, failed, or a second profile of a firm already pulled) appear only in the xlsx Investors sheet and in the progress lines on stderr, not in the CSV or JSON.
+
+> **Defaults and overrides.** Each selection flag (`--country`, `--type`, `--techs`, `--themes`, `--industries`, `--invests-in`) replaces the default for its own field and keeps the rest; `--no-defaults` drops them all. `--startup-investors` adds `has_startup_investments`, the only filter on what a firm actually holds. It is much slower than the others. The `preferred_*` fields are a firm's stated mandate, not its portfolio.
+
+> **One firm, several profiles.** A firm can have more than one allocator profile on the same legal entity, such as an Equity "Fund Manager" and a Debt "Private Debt Firm" profile, and `investments/` returns the same portfolio for each. The script pulls each legal entity's portfolio once; any later profile of that entity gets an Investors row with a `note` pointing to the one that holds the rows.
+
+> **Use your own list of investors.** Investor selection lives in one function, `select_investors()`, which returns UUIDs. Replace its body to run over investors you already track:
+> ```python
+> def select_investors(client, args):
+>     return ["8847e71c-4c45-4778-8b97-a98f12e2db9d",   # 500 Global
+>             "f80754f5-16c7-4aac-9cab-4149285c7220"]   # Wavemaker Group
+> ```
+
+> **Read `total_invested_usd` with care.** It counts primary investments only and is `0`, not `null`, when no amount is recorded, so a sum understates what a firm invested. The Investors sheet counts each firm's rows with no amount in `rows_without_usd_amount`. `investments/` is one row per company, not per round: it has no round type, round date, ticket size per round, or lead flag.
+
 ---
 
 ## Helper — reference data
