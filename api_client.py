@@ -30,6 +30,7 @@ import os
 import random
 import sys
 import time
+from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
@@ -441,15 +442,21 @@ def _flatten(obj, prefix="", out=None):
     return out
 
 
-def emit(records, fmt="csv", output=None, columns=None):
+def emit(records, fmt="csv", output=None, columns=None, excel=False):
     """Write ``records`` (a list of dicts) as CSV or JSON.
 
     CSV flattens nested objects (dotted keys); JSON preserves the raw structure.
     ``columns`` optionally fixes the CSV column order; otherwise the union of
-    flattened keys is used, in first-seen order.
+    flattened keys is used, in first-seen order. ``excel=True`` starts a CSV
+    file with a UTF-8 byte-order mark, which Excel needs to show non-ASCII
+    names (e.g. Vietnamese or Chinese) correctly instead of as garbled text.
     """
     records = list(records)
-    stream = open(output, "w", newline="", encoding="utf-8") if output else sys.stdout
+    encoding = "utf-8-sig" if excel and fmt == "csv" else "utf-8"
+    if output:
+        # out/ is gitignored, so a fresh clone doesn't have it yet.
+        Path(output).parent.mkdir(parents=True, exist_ok=True)
+    stream = open(output, "w", newline="", encoding=encoding) if output else sys.stdout
     try:
         if fmt == "json":
             json.dump(records, stream, indent=2, ensure_ascii=False, default=str)

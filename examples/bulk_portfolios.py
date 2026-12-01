@@ -443,7 +443,7 @@ def main():
             "Overlap": overlap_rows(portfolio),
         })
     else:
-        emit(portfolio, fmt=args.format, output=args.output)
+        emit(portfolio, fmt=args.format, output=args.output, excel=True)
 
 
 if __name__ == "__main__":

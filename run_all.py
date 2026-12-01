@@ -39,6 +39,7 @@ RECIPES = [
     ("service_providers",    ["--search", "Deloitte", "-n", "5"]),
     ("incremental_sync",     ["--days", "1", "-n", "5", "--no-save"]),
     ("bulk_portfolios",      ["-n", "3"]),
+    ("org_contacts",         ["--file", "examples/sample_orgs.txt", "-n", "5"]),
     ("reference_data",       ["--categories", "themes", "-n", "5"]),
 ]
 

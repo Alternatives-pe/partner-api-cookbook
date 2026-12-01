@@ -372,6 +372,42 @@ python examples/bulk_portfolios.py --no-defaults --country SGP --themes themes_p
 
 > **Read `total_invested_usd` with care.** It counts primary investments only and is `0`, not `null`, when no amount is recorded, so a sum understates what a firm invested. The Investors sheet counts each firm's rows with no amount in `rows_without_usd_amount`. `investments/` is one row per company, not per round: it has no round type, round date, ticket size per round, or lead flag.
 
+### 16. Contacts at a list of investors or companies
+**What:** Give it a list of investor or company names (or UUIDs) and get one row per person and role there: role type, title, dates, whether it's current, email and LinkedIn URL.
+**Why:** Turns a shortlist into a contacts sheet you can filter in Excel, with no call per person.
+**Script:** [`examples/org_contacts.py`](examples/org_contacts.py)
+
+```python
+# Names are resolved with search (UUIDs skip this step):
+client.get("capital-allocators/", params={"search": "East Ventures", "limit": 100})
+# Then everyone at up to 1000 organizations in one call. Each row carries the
+# person's name and the organization's capital_allocator_uuids / capital_receiver_uuid,
+# so rows match back to the UUIDs you sent.
+client.post("people/roles/", {
+    "filters": {"all": [
+        {"op": "in", "field": "capital_allocator_uuid", "value": allocator_uuids},
+        {"op": "in", "field": "role_type_key", "value": ["person_association_employee"]},  # optional
+    ]},
+}, params={"limit": 1000})
+```
+
+```bash
+python examples/org_contacts.py "East Ventures" "500 Global"
+python examples/org_contacts.py --file investors.txt -o out/contacts.csv
+python examples/org_contacts.py --file investors.txt --current-only --role employee -o out/team.csv
+python examples/org_contacts.py --type receivers Carousell --format json
+```
+
+> **Columns.** `organization_name`; `capital_allocator_uuid` (or `capital_receiver_uuid` with `--type receivers`), the profile UUID the input resolved to (a firm with several investor profiles lists each, separated by `|`); `legal_entity_uuid`, the company or firm behind it; `input`, the line it came from; then `person_name`, `person_uuid`, `role_type`, `title`, `start_date`, `end_date`, `is_current`, `email` and `linkedin_url`.
+
+> **Input.** `--file` takes one name or UUID per line. A `.csv` file uses its first column, so quote a name that contains a comma; any other file uses each whole line, so "Sequoia Capital India, LLC" stays one name. A header row and `#` lines are skipped. `--type receivers` looks up companies instead of investors. See [`examples/sample_orgs.txt`](examples/sample_orgs.txt).
+
+> **Name matching is reported, never silent.** Search is a "contains" match that isn't ranked, so the script pages through up to 500 matches per name until it finds one whose name matches exactly (any case). Several investor profiles of the same firm count as one firm, and roles are fetched for all of them. A name with no exact match is used only if the search found exactly one organization, and is flagged `[partial match: check it]`. Names with no match, or several, are listed on stderr with their candidates and left out. Each resolved name prints its UUID: store those to skip the search next time.
+
+> **Filters.** `--role` takes a role type key or name: Director, Employee or Founder. `--current-only` keeps roles with no end date; the endpoint can't filter on end date, so the script drops past roles itself. `-n` caps rows (no cap by default).
+
+> **Opens in Excel.** A CSV written with `-o` starts with a UTF-8 byte-order mark, so names with accents or non-Latin scripts show correctly when you double-click the file.
+
 ---
 
 ## Helper — reference data

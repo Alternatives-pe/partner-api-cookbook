@@ -1,0 +1,6 @@
+# Sample input for org_contacts.py: one investor name or UUID per line.
+500 Global
+East Ventures
+GIC
+Vertex
+f80754f5-16c7-4aac-9cab-4149285c7220
