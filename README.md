@@ -70,9 +70,10 @@ Every script accepts the same options (see `--help` on any of them):
 - `-n, --limit` — max rows to fetch / return.
 - `-s, --sort` — ordering field; prefix `-` for descending. Pass with `=`, e.g. `--sort=-latest_valuation_usd` (argparse otherwise treats the leading `-` as a flag). Recipes that hit a list or sub-resource endpoint sort **server-side** (a true global top-N); a few that rank on computed metrics or read fixed-order routes (cap tables) sort client-side over the fetched rows.
 - `-f, --format` — `csv` (default) or `json`.
-- `-o, --output` — write to a file instead of stdout (progress goes to stderr).
+- `-o, --output` — write to a file; without it, output prints to the screen (progress messages go to stderr either way).
 
 ```bash
+python examples/market_map.py --themes themes_payments -f json
 python examples/market_map.py --themes themes_payments --country SGP -n 100 --sort=-latest_valuation_usd -o out/map.csv
 python examples/fund_benchmark.py --vintage-from 2018 --format json -o out/funds.json
 ```

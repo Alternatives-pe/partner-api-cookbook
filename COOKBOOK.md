@@ -11,7 +11,7 @@ Every script imports the shared client in [`api_client.py`](api_client.py), whic
 | `-n, --limit` | max rows to fetch / return |
 | `-s, --sort` | ordering field; prefix `-` for descending. Use `=`, e.g. `--sort=-latest_valuation_usd` |
 | `-f, --format` | `csv` (default) or `json` |
-| `-o, --output` | write to a file instead of stdout |
+| `-o, --output` | write to a file; without it, output prints to the screen |
 
 > **Sorting.** Recipes backed by a list endpoint sort **server-side** by passing `ordering` as a query param, so `--sort` gives a true global top-N. Sub-resource lists (an allocator's investments, commitments, news, fund performance) sort server-side the same way. A few recipes still sort client-side because they rank on values computed per row (IRR in fund benchmarking, shared-company counts in the syndicate map, fund commitments split into one row per LP) or read from fixed-order routes (cap tables, a company's investors); there `--sort` orders only the fetched window, so raise `-n` to widen it.
 
