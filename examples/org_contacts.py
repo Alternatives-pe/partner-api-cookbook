@@ -26,6 +26,14 @@ reported on stderr: what each name resolved to, and any name that matched
 nothing or more than one organization, so you can fix it and rerun. Store the
 UUIDs it prints to skip the name search next time.
 
+--type picks what the inputs are: allocators (investors, the default) or
+receivers (companies). One run handles one type; for both, run it twice with
+different -o files. A UUID must be of the chosen type: a capital allocator
+UUID, or with --type receivers a capital receiver UUID. A legal entity UUID,
+or a UUID of the other type, isn't an error; it returns no rows and is listed
+under "No people found". The UUID column is named capital_allocator_uuid or
+capital_receiver_uuid to match.
+
 A CSV written with -o opens cleanly in Excel, names with accents included.
 -n caps the number of rows (default: no cap).
 """
@@ -234,7 +242,8 @@ def main():
                                        "(a .csv file uses its first column; any other "
                                        "file uses each whole line)")
     parser.add_argument("--type", choices=sorted(TYPES), default="allocators",
-                        help="allocators = investors, receivers = companies")
+                        help="allocators = investors, receivers = companies; "
+                             "UUIDs must be of the same type")
     parser.add_argument("--current-only", action="store_true",
                         help="only roles with no end date")
     parser.add_argument("--role", help="only this role type, by key or name "
