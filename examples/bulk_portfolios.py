@@ -16,9 +16,24 @@ Investors are chosen by filter in select_investors(). With no flags it uses
 DEFAULT_FILTERS: investors headquartered in Singapore whose stated mandate
 includes FinTech. Each selection flag (--country, --type, --techs, --themes,
 --industries, --invests-in) replaces the default for its own field and keeps
-the rest; --no-defaults drops them all. To run it over investors you already
-track, replace select_investors()'s body with a hard-coded list of UUIDs; see
-the comment inside it.
+the rest; --no-defaults drops them all.
+
+How the flags combine: several values for one flag match any of them
+(--country SGP IDN is HQ in Singapore or Indonesia); different flags must all
+match (--country SGP --techs techs_fintech is HQ in Singapore and a FinTech
+mandate). --search adds "name contains this text" on top, and
+--startup-investors keeps only firms that hold at least one startup.
+
+Valid values: ISO alpha-3 country codes for --country and --invests-in; keys
+for --type, --techs and --themes; industry codes for --industries. List them
+with
+    python examples/reference_data.py --categories capital_allocator_types techs themes
+    python examples/reference_data.py --type industries
+    python examples/reference_data.py --type countries
+
+To run it over investors you already track, replace select_investors()'s body
+with a hard-coded list of UUIDs; see the comment inside it. There is no flag
+for a UUID list or file.
 
 Endpoints:
     POST capital-allocators/                   (select investors by filter)
@@ -36,9 +51,16 @@ Examples:
     python examples/bulk_portfolios.py --no-defaults --country SGP --themes themes_payments -o out/portfolio.csv
     python examples/bulk_portfolios.py --no-defaults --country IDN --industries 10 --startup-investors -f json -o out/portfolio.json
 
--n caps how many investors are pulled (not rows); --sort orders the investor
-selection server-side (default: largest stated investment count first).
--f xlsx needs -o, since a workbook can't print to the screen.
+-n is how many investors to pull (default 10), not a row cap: each investor
+brings its whole portfolio. --sort picks which ones come first when more match
+than -n allows; the default is the largest stated investment count. Other
+useful fields: dry_powder, cheque_size_avg, target_allocation, display_name.
+Prefix "-" for largest first and pass it with "=" (--sort=-dry_powder), or
+argparse reads it as a flag. It orders the investor selection only; output
+rows keep the order they were pulled in.
+
+-f xlsx needs -o, since a workbook can't print to the screen, and -o FILE.xlsx
+needs -f xlsx.
 
 Note: total_invested_usd on investments/ counts primary investments only, and
 is 0 (not null) when no amount is recorded. The Investors sheet reports how
@@ -146,7 +168,7 @@ def select_investors(client, args):
     # A page holds at most 1000 rows, so -n above that takes several pages. The
     # server ends every ordering in the firm's id, so offset pages never skip
     # or repeat a firm.
-    params = {"ordering": args.sort or "-stated_count_of_investments", "offset": 0}
+    params = {"ordering": args.sort, "offset": 0}
     if args.search:
         params["search"] = args.search
     uuids, count = [], 0
@@ -386,12 +408,21 @@ def write_xlsx(path, sheets):
 def main():
     parser = build_parser("Pull many investors' portfolios: CSV/JSON rows, or an "
                           "Investors/Portfolio/Overlap workbook with -f xlsx -o FILE.",
-                          default_limit=10, formats=("csv", "json", "xlsx"))
+                          default_limit=10, formats=("csv", "json", "xlsx"),
+                          limit_help="how many investors to pull (each brings its "
+                                     "whole portfolio, so this is not a row cap)",
+                          sort_help="which investors come first when more match than "
+                                    "-n: stated_count_of_investments, dry_powder, "
+                                    "cheque_size_avg, display_name...; '-' for largest "
+                                    "first, passed with '=' (--sort=-dry_powder)")
+    parser.set_defaults(sort="-stated_count_of_investments")
     sel = parser.add_argument_group(
         "investor selection",
         "Defaults to DEFAULT_FILTERS (HQ SGP, stated FinTech mandate). Each flag "
-        "replaces the default for its own field; list valid keys with "
-        "reference_data.py --categories capital_allocator_types techs themes")
+        "replaces the default for its own field. Values within one flag match any "
+        "of them; different flags must all match. List valid keys with "
+        "reference_data.py --categories capital_allocator_types techs themes, "
+        "industry codes with --type industries, country codes with --type countries")
     sel.add_argument("--no-defaults", action="store_true",
                      help="ignore DEFAULT_FILTERS; use only the flags given")
     sel.add_argument("--country", nargs="+", metavar="ISO3",
@@ -408,7 +439,8 @@ def main():
                      help="stated target-country preference, ISO alpha-3")
     sel.add_argument("--startup-investors", action="store_true",
                      help="only investors with at least one startup in their portfolio (slower)")
-    sel.add_argument("--search", help="investor name contains this text")
+    sel.add_argument("--search", help="investor name contains this text (added to "
+                                       "the filters, not a replacement for them)")
     args = parser.parse_args()
     if args.format == "xlsx" and not args.output:
         parser.error("-f xlsx writes a file; add -o, e.g. -o out/portfolios.xlsx")

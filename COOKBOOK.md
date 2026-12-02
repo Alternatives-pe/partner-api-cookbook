@@ -355,11 +355,14 @@ python examples/bulk_portfolios.py                                  # defaults, 
 python examples/bulk_portfolios.py --country IDN -o out/portfolio.csv
 python examples/bulk_portfolios.py --type ca_type_venture_capital_firm -n 25 -f xlsx -o out/sg_fintech_vcs.xlsx
 python examples/bulk_portfolios.py --no-defaults --country SGP --themes themes_payments
+python examples/bulk_portfolios.py --country SGP IDN -n 50 --sort=-dry_powder -f xlsx -o out/sea_fintech.xlsx
 ```
 
 > **Output.** CSV or JSON is the Portfolio table: one row per investor and company, with every field `investments/` returns plus the company's sectors, industries, themes, HQ country and latest stage. `-f xlsx -o FILE.xlsx` adds two sheets: Investors (one row per investor, with portfolio count and USD invested) and Overlap (companies two or more of the investors hold). `-n` caps the number of investors, not rows. Investors that produced no Portfolio rows (not found, failed, or a second profile of a firm already pulled) appear only in the xlsx Investors sheet and in the progress lines on stderr, not in the CSV or JSON.
 
-> **Defaults and overrides.** Each selection flag (`--country`, `--type`, `--techs`, `--themes`, `--industries`, `--invests-in`) replaces the default for its own field and keeps the rest; `--no-defaults` drops them all. `--startup-investors` adds `has_startup_investments`, the only filter on what a firm actually holds. It is much slower than the others. The `preferred_*` fields are a firm's stated mandate, not its portfolio.
+> **Defaults and overrides.** Each selection flag (`--country`, `--type`, `--techs`, `--themes`, `--industries`, `--invests-in`) replaces the default for its own field and keeps the rest; `--no-defaults` drops them all. Several values for one flag match any of them (`--country SGP IDN`); different flags must all match. `--search` adds "name contains this text" on top of the filters. `--startup-investors` adds `has_startup_investments`, the only filter on what a firm actually holds. It is much slower than the others. The `preferred_*` fields are a firm's stated mandate, not its portfolio. List valid keys with `reference_data.py --categories capital_allocator_types techs themes`, industry codes with `--type industries` and country codes with `--type countries`.
+
+> **How many, and which first.** `-n` is how many investors to pull (default 10); each brings its whole portfolio. When more investors match than `-n`, `--sort` decides which are kept: the default is `-stated_count_of_investments`, and `dry_powder`, `cheque_size_avg`, `target_allocation` and `display_name` also work. Pass a descending sort with `=`, as in `--sort=-dry_powder`. It orders the investor selection only, not the output rows.
 
 > **One firm, several profiles.** A firm can have more than one allocator profile on the same legal entity, such as an Equity "Fund Manager" and a Debt "Private Debt Firm" profile, and `investments/` returns the same portfolio for each. The script pulls each legal entity's portfolio once; any later profile of that entity gets an Investors row with a `note` pointing to the one that holds the rows.
 

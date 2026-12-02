@@ -339,20 +339,22 @@ class AltClient:
 # --------------------------------------------------------------------------- #
 
 def add_common_args(parser, default_limit=20, default_format="csv",
-                    formats=("csv", "json")):
+                    formats=("csv", "json"), limit_help=None, sort_help=None):
     """Attach the switches common to every cookbook script.
 
     ``formats`` lists the --format choices; a recipe that writes another format
-    (e.g. an .xlsx workbook) adds it here and handles it itself.
+    (e.g. an .xlsx workbook) adds it here and handles it itself. ``limit_help``
+    and ``sort_help`` replace the generic -n / -s help for a recipe where they
+    mean something more specific (e.g. -n counts investors, not rows).
     """
     parser.add_argument(
         "-n", "--limit", type=int, default=default_limit,
-        help="max rows to fetch / return",
+        help=limit_help or "max rows to fetch / return",
     )
     parser.add_argument(
         "-s", "--sort", default=None,
-        help="ordering field; prefix with '-' for descending "
-             "(e.g. -latest_valuation_usd)",
+        help=sort_help or ("ordering field; prefix with '-' for descending "
+                           "(e.g. -latest_valuation_usd)"),
     )
     parser.add_argument(
         "-f", "--format", choices=list(formats), default=default_format,
@@ -366,14 +368,14 @@ def add_common_args(parser, default_limit=20, default_format="csv",
 
 
 def build_parser(description, default_limit=20, default_format="csv",
-                 formats=("csv", "json")):
+                 formats=("csv", "json"), limit_help=None, sort_help=None):
     """Make an ArgumentParser pre-loaded with the common switches."""
     parser = argparse.ArgumentParser(
         description=description,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     add_common_args(parser, default_limit=default_limit, default_format=default_format,
-                    formats=formats)
+                    formats=formats, limit_help=limit_help, sort_help=sort_help)
     return parser
 
 
