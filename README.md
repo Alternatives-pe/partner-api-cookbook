@@ -42,7 +42,7 @@ python run_all.py --out-dir out/run
 | `api_client.py` | Shared library — `AltClient` (token caching, paging, rate-limit handling) plus CLI and CSV/JSON output helpers used by every example. Run it directly for a smoke test. |
 | `COOKBOOK.md` | The recipe catalog: what each script does, the API calls, and an example command. |
 | `examples/` | One runnable script per recipe. |
-| `run_all.py` | Smoke-test runner — executes every recipe with a light invocation and reports pass/fail. `--out-dir DIR` saves each recipe's output to `DIR/<recipe>.csv` (`.json` with `--json`). |
+| `run_all.py` | Smoke-test runner — executes every recipe with a light invocation and reports pass/fail. `--out-dir DIR` saves each recipe's output to `DIR/<recipe>.csv` (`.json` with `--json`). A recipe whose endpoint your key isn't subscribed to (HTTP 403) shows as "not available to this key", not as a failure. |
 | `.env.example` | Template for your credentials. Copy to `.env` (which is gitignored). |
 | `requirements.txt` | Python dependencies. |
 

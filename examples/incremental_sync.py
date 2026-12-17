@@ -45,7 +45,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from api_client import AltClient, build_parser, emit, pick  # noqa: E402
+from api_client import AltClient, build_parser, emit, pick, run  # noqa: E402
 
 ENTITIES = {
     "capital-receivers": lambda r: pick(r, "legal_entity.display_name"),
@@ -129,4 +129,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run(main)

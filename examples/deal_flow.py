@@ -35,7 +35,7 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from api_client import AltClient, build_parser, emit, pick, request_id  # noqa: E402
+from api_client import AltClient, NotEntitled, build_parser, emit, pick, request_id, run  # noqa: E402
 
 # Sort keys the endpoint accepts. `deal_size_usd` is null on Reported deals and
 # nulls sort last, so it ranks only part of the market — `total_deal_size_usd` is
@@ -149,6 +149,8 @@ def main():
             "capital-receivers/deals/", body,
             params={"ordering": sort}, max_records=args.limit,
         ))
+    except NotEntitled:
+        raise  # run() reports it; not a filter problem
     except requests.HTTPError as exc:
         # The endpoint states what it wants, so pass its message through rather
         # than a traceback. A 400 here usually means the date filter did not carry
@@ -175,4 +177,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run(main)

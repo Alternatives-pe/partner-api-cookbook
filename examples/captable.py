@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from api_client import AltClient, build_parser, emit, pick, sort_records  # noqa: E402
+from api_client import AltClient, build_parser, emit, pick, sort_records, run  # noqa: E402
 
 
 def managed_row(r):
@@ -117,4 +117,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run(main)

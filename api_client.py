@@ -16,6 +16,8 @@ Provides:
       * add_common_args() / build_parser() — standard --limit/--sort/--format/-o
       * emit() — write a list of records as CSV (default) or JSON
       * pick() — pull a value out of a nested dict with a dotted path
+      * run() — call a recipe's main(), turning a 403 (endpoint not in this
+        key's subscription) into a one-line message and exit code 3
 
 Setup:
     cp .env.example .env   # then put your real key in .env
@@ -84,6 +86,20 @@ class RateLimitExceeded(requests.HTTPError):
     working, and carries the response so ``exc.response`` still holds the
     server's headers and body.
     """
+
+
+class NotEntitled(requests.HTTPError):
+    """A 403: this API key's subscription does not cover the endpoint.
+
+    Not a bug in the recipe. Endpoints are licensed separately, so a key can
+    reach some and not others. ``run()`` turns this into a one-line message and
+    exit code ``NOT_ENTITLED_EXIT``.
+    """
+
+
+# Exit code for "this key is not entitled to an endpoint the recipe needs".
+# run_all.py reports it as not available instead of failed.
+NOT_ENTITLED_EXIT = 3
 
 
 def _rate_limit_wait(resp, attempt):
@@ -173,7 +189,8 @@ class AltClient:
                 try:
                     resp.raise_for_status()
                 except requests.HTTPError as exc:
-                    raise requests.HTTPError(
+                    error = NotEntitled if resp.status_code == 403 else requests.HTTPError
+                    raise error(
                         _with_request_id(str(exc), resp), response=resp
                     ) from None
                 return resp
@@ -332,6 +349,19 @@ class AltClient:
                     {"op": "gt", "field": "uuid", "value": last["uuid"]},
                 ]},
             ]
+
+
+def run(main):
+    """Run a recipe's ``main()``, reporting a 403 as one line instead of a traceback.
+
+    Exits with ``NOT_ENTITLED_EXIT`` so a caller (run_all.py) can tell "this
+    key cannot use the endpoint" apart from a real failure.
+    """
+    try:
+        main()
+    except NotEntitled as exc:
+        print(f"Not available to this API key (HTTP 403): {exc}", file=sys.stderr)
+        sys.exit(NOT_ENTITLED_EXIT)
 
 
 # --------------------------------------------------------------------------- #

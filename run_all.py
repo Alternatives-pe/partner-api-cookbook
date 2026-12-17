@@ -9,7 +9,10 @@ Usage:
     python run_all.py --show     # also print each script's data output
     python run_all.py --out-dir out/run   # save each recipe's output to out/run/<recipe>.csv
 
-Exits non-zero if any recipe fails. Needs a valid ALT_API_KEY in .env.
+A recipe whose endpoint the key is not entitled to (HTTP 403) is reported as
+"not available to this key" and does not count as a failure: subscriptions
+cover different endpoints. Exits non-zero if any recipe fails. Needs a valid
+ALT_API_KEY in .env.
 """
 
 import argparse
@@ -22,6 +25,8 @@ ROOT = Path(__file__).resolve().parent
 PY = sys.executable
 # Matches api_client.CALL_LOG_PREFIX, the start of each API-call log line.
 CALL_LOG_PREFIX = "→ "
+# Matches api_client.NOT_ENTITLED_EXIT: the key's subscription lacks an endpoint.
+NOT_ENTITLED_EXIT = 3
 
 # A representative, deliberately small invocation for each recipe.
 RECIPES = [
@@ -70,9 +75,10 @@ def main():
         try:
             proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
                                   timeout=args.timeout)
-            ok = proc.returncode == 0
+            status = ("pass" if proc.returncode == 0 else
+                      "not_entitled" if proc.returncode == NOT_ENTITLED_EXIT else "fail")
             note = ""
-            if ok:
+            if status != "fail":
                 # Scripts print a one-line summary to stderr; show the last line.
                 # Skip the API-call log lines AltClient prints.
                 lines = [ln for ln in proc.stderr.splitlines()
@@ -82,25 +88,32 @@ def main():
                 note = (proc.stderr.strip() or proc.stdout.strip()).splitlines()[-1:] or [""]
                 note = note[0]
         except subprocess.TimeoutExpired:
-            ok, note, proc = False, f"timed out after {args.timeout}s", None
+            status, note, proc = "fail", f"timed out after {args.timeout}s", None
         elapsed = time.monotonic() - start
 
-        results.append((name, ok))
-        mark = "\033[32m✓\033[0m" if ok else "\033[31m✗\033[0m"
+        results.append((name, status))
+        mark = {"pass": "\033[32m✓\033[0m", "not_entitled": "\033[33m–\033[0m",
+                "fail": "\033[31m✗\033[0m"}[status]
         print(f" {mark} {name:<22} {elapsed:5.1f}s  {note}")
-        if not ok and proc is not None:
+        if status == "fail" and proc is not None:
             sys.stderr.write("   ---- command ----\n   " + " ".join(cmd) + "\n")
             sys.stderr.write(_indent(proc.stdout, "   out| "))
             sys.stderr.write(_indent(proc.stderr, "   err| "))
         elif args.show and proc is not None:
             sys.stdout.write(_indent(proc.stdout, "   | "))
 
-    passed = sum(1 for _, ok in results if ok)
-    total = len(results)
-    print(f"\n{passed}/{total} recipes passed.")
+    counts = {s: sum(1 for _, st in results if st == s)
+              for s in ("pass", "not_entitled", "fail")}
+    summary = f"\n{counts['pass']}/{len(results)} recipes passed"
+    if counts["not_entitled"]:
+        skipped = ", ".join(n for n, st in results if st == "not_entitled")
+        summary += f", {counts['not_entitled']} not available to this key ({skipped})"
+    if counts["fail"]:
+        summary += f", {counts['fail']} failed"
+    print(summary + ".")
     if args.out_dir:
         print(f"Output saved to {args.out_dir.resolve()}/")
-    sys.exit(0 if passed == total else 1)
+    sys.exit(1 if counts["fail"] else 0)
 
 
 def _indent(text, prefix):
