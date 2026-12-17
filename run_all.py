@@ -7,6 +7,7 @@ Usage:
     python run_all.py            # run them all (CSV output discarded)
     python run_all.py --json     # same, but exercise the JSON formatter
     python run_all.py --show     # also print each script's data output
+    python run_all.py --out-dir out/run   # save each recipe's output to out/run/<recipe>.csv
 
 Exits non-zero if any recipe fails. Needs a valid ALT_API_KEY in .env.
 """
@@ -49,7 +50,12 @@ def main():
     parser.add_argument("--json", action="store_true", help="run each recipe with --format json")
     parser.add_argument("--show", action="store_true", help="print each recipe's data output too")
     parser.add_argument("--timeout", type=int, default=180, help="per-recipe timeout in seconds")
+    parser.add_argument("--out-dir", type=Path,
+                        help="save each recipe's output to <dir>/<recipe>.csv (or .json with --json)")
     args = parser.parse_args()
+
+    if args.out_dir:
+        args.out_dir.mkdir(parents=True, exist_ok=True)
 
     results = []
     print(f"Running {len(RECIPES)} recipes…\n")
@@ -57,6 +63,9 @@ def main():
         cmd = [PY, str(ROOT / "examples" / f"{name}.py"), *recipe_args]
         if args.json:
             cmd += ["--format", "json"]
+        if args.out_dir:
+            ext = "json" if args.json else "csv"
+            cmd += ["-o", str((args.out_dir / f"{name}.{ext}").resolve())]
         start = time.monotonic()
         try:
             proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
@@ -89,6 +98,8 @@ def main():
     passed = sum(1 for _, ok in results if ok)
     total = len(results)
     print(f"\n{passed}/{total} recipes passed.")
+    if args.out_dir:
+        print(f"Output saved to {args.out_dir.resolve()}/")
     sys.exit(0 if passed == total else 1)
 
 
